@@ -1330,7 +1330,7 @@ dialog p {
 @media (max-width: 400px) {
   .milestone.cherry b,
   .milestone.cherry span {
-    transform: translateX(-49px);
+    transform: translateX(-66px);
   }
   .header-inner {
     padding-left: 12px;
