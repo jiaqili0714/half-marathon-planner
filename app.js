@@ -80,6 +80,7 @@ const freshState = () => ({
   speed: 4.8,
   runs: [],
   weeklyHealth: [],
+  athlyticDaily: [],
   overrides: {},
   baseline: null,
   lastSync: null,
@@ -484,6 +485,99 @@ function splitTraining(totalMiles, longMiles) {
   const second = quarter(total - long - first);
   return first > 0 && second > 0 ? [first, second, long] : [0, 0, 0];
 }
+function athlyticWindow(start, end) {
+  return state.athlyticDaily.filter(
+    (record) => record.date >= start && record.date <= end,
+  );
+}
+function athlyticAverage(records, key) {
+  const values = records
+    .map((record) => record[key])
+    .filter((value) => typeof value === "number" && Number.isFinite(value));
+  return {
+    count: values.length,
+    average: values.length ? sum(values) / values.length : null,
+  };
+}
+function athlyticTrend(i) {
+  const recent = athlyticWindow(weekStart(i), weekEnd(i));
+  const prior = athlyticWindow(
+    addDays(weekStart(i), -28),
+    addDays(weekStart(i), -1),
+  );
+  const recovery = athlyticAverage(recent, "recoveryPct");
+  const priorRecovery = athlyticAverage(prior, "recoveryPct");
+  const sleep = athlyticAverage(recent, "sleepQualityPct");
+  const priorSleep = athlyticAverage(prior, "sleepQualityPct");
+  const sleepHours = athlyticAverage(recent, "sleepHours");
+  const aboveTarget = recent.filter(
+    (record) =>
+      Number.isFinite(record.exertion) &&
+      Number.isFinite(record.targetExertionMax) &&
+      record.exertion > record.targetExertionMax,
+  ).length;
+  // Compare repeated observations against the runner's own recent data. These
+  // are conservative planning criteria, not Athlytic's diagnostic thresholds.
+  const decliningRecovery =
+    recovery.count >= 4 &&
+    priorRecovery.count >= 7 &&
+    recovery.average <= priorRecovery.average - 15;
+  const decliningSleep =
+    sleep.count >= 4 &&
+    priorSleep.count >= 7 &&
+    sleep.average <= priorSleep.average - 15;
+  const concern = decliningRecovery || decliningSleep || aboveTarget >= 2;
+  return {
+    recovery,
+    sleep,
+    sleepHours,
+    aboveTarget,
+    concern,
+    sustainedStrain: decliningRecovery && aboveTarget >= 2,
+  };
+}
+function renderAthlytic() {
+  const region = $("athlytic-recovery");
+  const relevant = state.athlyticDaily.filter(
+    (record) => record.date <= localToday() && record.date <= weekEnd(selected),
+  );
+  const latest = relevant
+    .slice()
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  region.hidden = !latest;
+  if (!latest) return;
+  $("athlytic-date").textContent = `${fmtDate(latest.date)} · Athlytic export`;
+  $("athlytic-value-recovery").textContent =
+    latest.recoveryPct != null ? `${round(latest.recoveryPct, 0)}%` : "—";
+  $("athlytic-value-sleep").textContent =
+    latest.sleepQualityPct != null
+      ? `${round(latest.sleepQualityPct, 0)}%`
+      : "—";
+  $("athlytic-sleep-duration").textContent =
+    latest.sleepHours != null ? `${latest.sleepHours.toFixed(1)} h asleep` : "";
+  $("athlytic-value-exertion").textContent =
+    latest.exertion != null ? `${latest.exertion.toFixed(1)}/10` : "—";
+  const target =
+    latest.targetExertionMin != null && latest.targetExertionMax != null
+      ? `Target ${latest.targetExertionMin.toFixed(1)}–${latest.targetExertionMax.toFixed(1)}`
+      : "Target unavailable";
+  $("athlytic-exertion-target").textContent = target;
+  const week = athlyticTrend(selected);
+  const details = [];
+  if (week.recovery.count)
+    details.push(
+      `Weekly recovery ${round(week.recovery.average, 0)}% (${week.recovery.count}/7 days)`,
+    );
+  if (week.sleep.count)
+    details.push(
+      `Sleep quality ${round(week.sleep.average, 0)}% (${week.sleep.count}/7 days)`,
+    );
+  if (week.aboveTarget)
+    details.push(`${week.aboveTarget} days above target exertion`);
+  if (week.concern)
+    details.push("Recovery/load trend suggests holding or easing training.");
+  $("athlytic-weekly-note").textContent = details.join(" · ");
+}
 function recoveryAssessment(i, review) {
   const runs = weekRuns(i);
   const stats = workoutStats(runs);
@@ -494,7 +588,11 @@ function recoveryAssessment(i, review) {
     review.rhr != null && priorRhr != null && review.rhr >= priorRhr + 5;
   const lowHrv =
     review.hrv != null && priorHrv > 0 && review.hrv < priorHrv * 0.8;
-  const lowSleep = review.sleep != null && review.sleep < 6;
+  const athlytic = athlyticTrend(i);
+  const sleepHours =
+    review.sleep ??
+    (athlytic.sleepHours.count >= 4 ? athlytic.sleepHours.average : null);
+  const lowSleep = sleepHours != null && sleepHours < 6;
   const elevatedWorkoutHr = hrTrend != null && hrTrend.difference >= 7;
   const flags = [highRhr, lowHrv, lowSleep, elevatedWorkoutHr].filter(
     Boolean,
@@ -502,11 +600,14 @@ function recoveryAssessment(i, review) {
   const comparable = [
     review.rhr != null && priorRhr != null,
     review.hrv != null && priorHrv > 0,
-    review.sleep != null,
+    sleepHours != null,
     hrTrend != null,
   ].filter(Boolean).length;
-  const tired = review.fatigue === "high" || flags >= 2;
-  const cautious = comparable < 2 || flags > 0;
+  // Recovery is derived partly from HRV/RHR, so Athlytic does not add a
+  // second count of the same raw signals. It may corroborate a need to hold.
+  const tired =
+    review.fatigue === "high" || flags >= 2 || athlytic.sustainedStrain;
+  const cautious = comparable < 2 || flags > 0 || athlytic.concern;
   const planned = total(i);
   const below = planned > 0 && stats.miles < planned * 0.8;
   const pain = review.symptoms === "pain" || runs.some((run) => run.pain);
@@ -556,6 +657,7 @@ function recoveryAssessment(i, review) {
     expanded,
     loadAnchor,
     longAnchor,
+    athlyticConcern: athlytic.concern,
   };
 }
 function computeAdjustment(i, review, automatic = false) {
@@ -641,11 +743,16 @@ function computeAdjustment(i, review, automatic = false) {
   }
   const adjusted = splitTraining(target, longest);
   const reason = tired
-    ? "Recovery trends or reported fatigue support a lighter week."
+    ? "Recovery trends or reported fatigue support a lighter week. " +
+      (assessment.athlyticConcern
+        ? "Athlytic also shows a sustained recovery or load change."
+        : "")
     : below
       ? "Recorded mileage was below plan. Rebuild from the completed volume."
       : cautious
-        ? "Recovery evidence is limited or changed. Maintain or reduce the completed mileage."
+        ? assessment.athlyticConcern
+          ? "Athlytic recovery, sleep, or exertion trends shifted. Hold or ease mileage while monitoring recovery."
+          : "Recovery evidence is limited or changed. Maintain or reduce the completed mileage."
         : expanded
           ? "Mileage exceeded the plan and measured recovery supports a gradual increase."
           : "Build gradually from the completed mileage and longest run.";
@@ -830,6 +937,7 @@ function render() {
   renderCalendar();
   renderProgress();
   renderRecovery();
+  renderAthlytic();
   renderWorkoutReview();
   renderSpeed();
   renderRuns();
@@ -913,6 +1021,37 @@ function cleanRun(r) {
     notes: typeof r.notes === "string" ? r.notes.slice(0, 500) : "",
   };
 }
+function cleanAthlytic(record) {
+  if (!record || !validDate(record.date) || record.date > localToday())
+    throw Error("Athlytic records need a valid local date.");
+  const cleaned = { date: record.date };
+  if (
+    validDate(record.asOf) &&
+    record.asOf >= record.date &&
+    record.asOf <= localToday()
+  )
+    cleaned.asOf = record.asOf;
+  for (const [key, min, max] of [
+    ["recoveryPct", 0, 100],
+    ["sleepQualityPct", 0, 100],
+    ["sleepHours", 0, 24],
+    ["exertion", 0, 10],
+    ["targetExertionMin", 0, 10],
+    ["targetExertionMax", 0, 10],
+  ]) {
+    if (record[key] == null) continue;
+    if (!inRange(record[key], min, max))
+      throw Error(`Invalid Athlytic ${key} value.`);
+    cleaned[key] = round(record[key], 2);
+  }
+  if (
+    cleaned.targetExertionMin != null &&
+    cleaned.targetExertionMax != null &&
+    cleaned.targetExertionMin > cleaned.targetExertionMax
+  )
+    throw Error("Athlytic target exertion range is invalid.");
+  return cleaned;
+}
 function parseImport(value) {
   const data = JSON.parse(value);
   if (!data || data.schemaVersion !== 1 || typeof data !== "object")
@@ -920,15 +1059,21 @@ function parseImport(value) {
   if (
     !Array.isArray(data.runs) &&
     !Array.isArray(data.weeklyHealth) &&
+    !Array.isArray(data.athlyticDaily) &&
     !data.baseline
   )
-    throw Error("No runs, weeklyHealth, or baseline provided.");
+    throw Error("No workouts, recovery data, or baseline provided.");
   const runs = (data.runs || []).map(cleanRun);
   const weekly = (data.weeklyHealth || []).map((r) => {
     const c = cleanHealth(r);
     if (!c.weekStart) throw Error("Each weeklyHealth record needs weekStart.");
     return c;
   });
+  const athlytic = (data.athlyticDaily || [])
+    .map(cleanAthlytic)
+    .filter((record) =>
+      Object.keys(record).some((key) => key !== "date" && key !== "asOf"),
+    );
   const baseline = data.baseline ? cleanHealth(data.baseline) : null;
   const overrides = {};
   for (const [key, val] of Object.entries(data.overrides || {})) {
@@ -1028,6 +1173,7 @@ function parseImport(value) {
   return {
     runs,
     weekly,
+    athlytic,
     baseline,
     overrides,
     healthSync,
@@ -1097,6 +1243,17 @@ function mergeImport(data) {
         symptoms: old.symptoms ?? incoming.symptoms,
         notes: old.notes || incoming.notes,
       };
+    }
+  }
+  for (const record of data.athlytic || []) {
+    const index = state.athlyticDaily.findIndex(
+      (existing) => existing.date === record.date,
+    );
+    if (index === -1) state.athlyticDaily.push(record);
+    else {
+      const previous = state.athlyticDaily[index];
+      if (previous.asOf && record.asOf && previous.asOf > record.asOf) continue;
+      state.athlyticDaily[index] = { ...previous, ...record };
     }
   }
   if (
@@ -1191,7 +1348,9 @@ async function handleImport(event) {
       toast(
         sync
           ? `Health sync ${sync.status === "partial" ? "partial" : "complete"} · ${sync.message}`
-          : `Import complete · ${added} new run${added === 1 ? "" : "s"}`,
+          : data.athlytic.length
+            ? `Athlytic data updated · ${data.athlytic.length} day${data.athlytic.length === 1 ? "" : "s"}`
+            : `Import complete · ${added} new run${added === 1 ? "" : "s"}`,
       );
     }
   } catch (e) {

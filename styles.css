@@ -1503,3 +1503,57 @@ dialog p {
     font-size: 18px;
   }
 }
+
+.athlytic-recovery {
+  margin-top: 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f5faf7;
+}
+.athlytic-recovery[hidden] {
+  display: none;
+}
+.athlytic-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.athlytic-header strong {
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 750;
+}
+.athlytic-header span {
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
+}
+.athlytic-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 7px;
+}
+.athlytic-metrics > div {
+  min-width: 0;
+}
+.athlytic-metrics span,
+.athlytic-metrics small {
+  color: var(--sub);
+  display: block;
+  font-size: 10px;
+}
+.athlytic-metrics b {
+  font-size: 20px;
+  display: block;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.athlytic-metrics small {
+  margin-top: 2px;
+}
+.athlytic-recovery .small-note:empty {
+  display: none;
+}

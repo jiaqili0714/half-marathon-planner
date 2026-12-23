@@ -63,3 +63,7 @@ Browser-local training tracker for Alexandria Half 2027 and Cherry Blossom Ten M
 Values are illustrative. Use `null` or omit missing values. `coveredDays` contains completed local dates whose full workout windows were verified. Seven confirmed dates enable a completed-week review; the current week is provisional. Do not infer subjective fatigue or symptoms from the watch. A `baseline` refresh or ordinary JSON backup does not automatically rewrite the plan. Historical workouts are deduplicated. Personal data is processed and saved in the browser, without network requests to publish it.
 
 Training projections are conservative planning aids. Do not increase training while unusual symptoms or injury persist.
+
+## Optional Athlytic data
+
+The local Health task may normalize the user's private Athlytic export into `athlyticDaily` records. Each record has a local `date`, optional `asOf`, and any verified numeric values: `recoveryPct` and `sleepQualityPct` (0–100), `sleepHours` (hours), `exertion`, `targetExertionMin`, and `targetExertionMax` (0–10). Missing scores must be omitted rather than filled with zero. Athlytic scores are attributed separately and appear only once actual records are imported. The comparison uses the runner's recent individual history and treats sustained changes and repeated above-target exertion as reasons to be conservative; derived scores are not counted as additional independent raw RHR/HRV measurements. An ordinary data import does not modify past plans.

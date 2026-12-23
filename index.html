@@ -128,8 +128,9 @@
               </table>
             </div>
             <p class="small-note">
-              Select a week to view its sessions. Complete weekly reviews update the remaining calendar.
-              Distances are shown in both miles and kilometers.
+              Select a week to view its sessions. Complete weekly reviews update
+              the remaining calendar. Distances are shown in both miles and
+              kilometers.
             </p>
           </section>
         </div>
@@ -210,6 +211,30 @@
               </div>
             </div>
             <p class="small-note" id="health-status">No Health data imported</p>
+            <section
+              class="athlytic-recovery"
+              id="athlytic-recovery"
+              hidden
+              aria-label="Athlytic recovery metrics"
+            >
+              <div class="athlytic-header">
+                <strong>Athlytic</strong><span id="athlytic-date"></span>
+              </div>
+              <div class="athlytic-metrics">
+                <div>
+                  <span>Recovery</span><b id="athlytic-value-recovery">—</b>
+                </div>
+                <div>
+                  <span>Sleep score</span><b id="athlytic-value-sleep">—</b
+                  ><small id="athlytic-sleep-duration"></small>
+                </div>
+                <div>
+                  <span>Exertion</span><b id="athlytic-value-exertion">—</b
+                  ><small id="athlytic-exertion-target"></small>
+                </div>
+              </div>
+              <p class="small-note" id="athlytic-weekly-note"></p>
+            </section>
             <p
               id="sync-status"
               class="small-note sync-timestamp"
