@@ -1,48 +1,517 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#075740">
-  <title>Half Ready · Alexandria Half</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
-</head>
-<body>
-  <header class="site-header"><div class="header-inner">
-    <a class="wordmark" href="#top" aria-label="Half Ready home">Half Ready<span>.</span></a>
-    <div class="header-actions">
-      <button class="button secondary" id="import-button">Import data</button>
-      <button class="button primary" id="log-button">+ Log run</button>
-    </div>
-  </div></header>
-  <main id="top" class="main">
-    <section class="hero" aria-label="Race timeline">
-      <div class="hero-heading"><div><h1>Alexandria Half</h1><p>April 25, 2027 <span class="dot">·</span> 17-week training plan</p></div>
-        <div class="hero-controls"><div class="countdown"><strong id="countdown-number">17</strong><span id="countdown-label">weeks to go</span></div><div class="segmented" role="group" aria-label="Primary distance unit"><button id="unit-mi" aria-pressed="true">mi</button><button id="unit-km" aria-pressed="false">km</button></div></div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#075740" />
+    <title>Half Ready · Alexandria Half</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="wordmark" href="#top" aria-label="Half Ready home"
+          >Half Ready<span>.</span></a
+        >
+        <div class="header-actions">
+          <button class="button secondary" id="import-button">
+            Import data
+          </button>
+          <button class="button primary" id="log-button">+ Log run</button>
+        </div>
       </div>
-      <div class="timeline"><div class="timeline-track"><div id="timeline-progress" class="timeline-progress"></div></div><div class="milestone start"><i></i><b>Start</b><span>Dec 28</span></div><div class="milestone cherry"><i></i><b>Cherry Blossom</b><span>Apr 4 · 10 mi</span></div><div class="milestone finish"><i></i><b>Alexandria</b><span>Apr 25 · 13.1 mi</span></div></div>
-    </section>
-    <div class="dashboard">
-      <div class="main-column">
-        <section class="panel week-panel" aria-labelledby="week-heading"><div class="panel-header"><h2 id="week-heading">This week</h2><div class="week-navigation"><button class="icon-button" id="previous-week" aria-label="Previous week">‹</button><select id="week-select" aria-label="Select training week"></select><button class="icon-button" id="next-week" aria-label="Next week">›</button></div></div>
-          <div class="table-wrap"><table class="workouts"><thead><tr><th>Day</th><th>Workout</th><th>Distance</th><th>Treadmill speed</th><th>Status</th></tr></thead><tbody id="workout-rows"></tbody></table></div>
-          <p id="week-note" class="small-note"></p>
-        </section>
-        <section class="panel calendar-panel" aria-labelledby="calendar-heading"><div class="panel-header"><h2 id="calendar-heading">Training calendar</h2><button class="text-button" id="current-week">Jump to current week</button></div><div class="calendar-scroll" id="calendar-scroll"><table class="calendar"><thead><tr><th>Week</th><th>Tuesday</th><th>Thursday</th><th>Sunday</th><th>Planned</th><th>Actual</th></tr></thead><tbody id="calendar-rows"></tbody></table></div><p class="small-note">Select a week to view its sessions and adjust the next week. Distances are shown in both miles and kilometers.</p></section>
+    </header>
+    <main id="top" class="main">
+      <section class="hero" aria-label="Race timeline">
+        <div class="hero-heading">
+          <div>
+            <h1>Alexandria Half</h1>
+            <p>
+              April 25, 2027 <span class="dot">·</span> 17-week training plan
+            </p>
+          </div>
+          <div class="hero-controls">
+            <div class="countdown">
+              <strong id="countdown-number">17</strong
+              ><span id="countdown-label">weeks to go</span>
+            </div>
+            <div
+              class="segmented"
+              role="group"
+              aria-label="Primary distance unit"
+            >
+              <button id="unit-mi" aria-pressed="true">mi</button
+              ><button id="unit-km" aria-pressed="false">km</button>
+            </div>
+          </div>
+        </div>
+        <div class="timeline">
+          <div class="timeline-track">
+            <div id="timeline-progress" class="timeline-progress"></div>
+          </div>
+          <div class="milestone start">
+            <i></i><b>Start</b><span>Dec 28</span>
+          </div>
+          <div class="milestone cherry">
+            <i></i><b>Cherry Blossom</b><span>Apr 4 · 10 mi</span>
+          </div>
+          <div class="milestone finish">
+            <i></i><b>Alexandria</b><span>Apr 25 · 13.1 mi</span>
+          </div>
+        </div>
+      </section>
+      <div class="dashboard">
+        <div class="main-column">
+          <section class="panel week-panel" aria-labelledby="week-heading">
+            <div class="panel-header">
+              <h2 id="week-heading">This week</h2>
+              <div class="week-navigation">
+                <button
+                  class="icon-button"
+                  id="previous-week"
+                  aria-label="Previous week"
+                >
+                  ‹</button
+                ><select
+                  id="week-select"
+                  aria-label="Select training week"
+                ></select
+                ><button
+                  class="icon-button"
+                  id="next-week"
+                  aria-label="Next week"
+                >
+                  ›
+                </button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="workouts">
+                <thead>
+                  <tr>
+                    <th>Day</th>
+                    <th>Workout</th>
+                    <th>Distance</th>
+                    <th>Treadmill speed</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="workout-rows"></tbody>
+              </table>
+            </div>
+            <p id="week-note" class="small-note"></p>
+          </section>
+          <section
+            class="panel calendar-panel"
+            aria-labelledby="calendar-heading"
+          >
+            <div class="panel-header">
+              <h2 id="calendar-heading">Training calendar</h2>
+              <button class="text-button" id="current-week">
+                Jump to current week
+              </button>
+            </div>
+            <div class="calendar-scroll" id="calendar-scroll">
+              <table class="calendar">
+                <thead>
+                  <tr>
+                    <th>Week</th>
+                    <th>Tuesday</th>
+                    <th>Thursday</th>
+                    <th>Sunday</th>
+                    <th>Planned</th>
+                    <th>Actual</th>
+                  </tr>
+                </thead>
+                <tbody id="calendar-rows"></tbody>
+              </table>
+            </div>
+            <p class="small-note">
+              Select a week to view its sessions and adjust the next week.
+              Distances are shown in both miles and kilometers.
+            </p>
+          </section>
+        </div>
+        <div class="side-column">
+          <section
+            class="panel progress-panel"
+            aria-labelledby="progress-heading"
+          >
+            <div class="panel-header">
+              <h2 id="progress-heading">Weekly progress</h2>
+            </div>
+            <div class="stats">
+              <div class="metric">
+                <span>Planned</span><strong id="planned-total">—</strong
+                ><small id="planned-secondary"></small>
+              </div>
+              <div class="metric actual">
+                <span>Actual logged</span><strong id="actual-total">—</strong
+                ><small id="actual-secondary"></small>
+              </div>
+              <div class="completion">
+                <span>Completion</span><strong id="completion-value">—</strong>
+                <div
+                  class="progress-track"
+                  role="progressbar"
+                  id="completion-bar"
+                  aria-label="Weekly completion"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                >
+                  <div></div>
+                </div>
+              </div>
+            </div>
+            <div
+              class="chart"
+              id="chart"
+              aria-label="Planned and actual weekly mileage"
+            ></div>
+            <div class="chart-legend">
+              <span><i class="legend-plan"></i> Planned</span
+              ><span><i class="legend-actual"></i> Actual</span>
+            </div>
+          </section>
+          <section
+            class="panel recovery-panel"
+            aria-labelledby="recovery-heading"
+          >
+            <div class="panel-header">
+              <h2 id="recovery-heading">Recovery &amp; adjustment</h2>
+            </div>
+            <div class="health-metrics">
+              <div>
+                <span>RHR</span><strong id="rhr">—</strong><small>bpm</small>
+              </div>
+              <div>
+                <span>HRV</span><strong id="hrv">—</strong><small>ms</small>
+              </div>
+              <div>
+                <span>Sleep</span><strong id="sleep">—</strong><small>h</small>
+              </div>
+              <div>
+                <span>VO₂ max</span><strong id="vo2">—</strong
+                ><small>ml/kg/min</small>
+              </div>
+            </div>
+            <p class="small-note" id="health-status">No Health data imported</p>
+            <div class="recovery-action">
+              <button class="button primary" id="review-button">
+                Review week
+              </button>
+              <div class="recommendation" id="recommendation">
+                <b>Recommendation</b>
+                <p>Import Health data or log your runs to review this week.</p>
+              </div>
+            </div>
+          </section>
+          <section
+            class="panel treadmill-panel"
+            aria-labelledby="treadmill-heading"
+          >
+            <div class="panel-header">
+              <h2 id="treadmill-heading">Treadmill pace</h2>
+            </div>
+            <div class="treadmill-content">
+              <div>
+                <div class="speed">
+                  <strong id="speed-value">4.8</strong> <span>mph</span>
+                </div>
+                <p id="speed-pace" class="pace"></p>
+              </div>
+              <div
+                class="speed-presets"
+                role="group"
+                aria-label="Treadmill speed presets"
+              >
+                <button data-speed="4.2">4.2</button
+                ><button data-speed="4.5">4.5</button
+                ><button data-speed="4.8">4.8</button
+                ><button data-speed="4.9">4.9</button>
+              </div>
+            </div>
+            <label for="treadmill-slider" class="sr-only"
+              >Treadmill speed in miles per hour</label
+            ><input
+              id="treadmill-slider"
+              type="range"
+              min="3"
+              max="7"
+              step="0.1"
+              value="4.8"
+            />
+            <div class="range-labels">
+              <span>3.0 mph</span><span>7.0 mph</span>
+            </div>
+            <p class="small-note">
+              Easy: 4.3–4.6 mph · Long: 4.2–4.6 mph. Use a conversational effort
+              and slow down when needed.
+            </p>
+          </section>
+        </div>
       </div>
-      <div class="side-column">
-        <section class="panel progress-panel" aria-labelledby="progress-heading"><div class="panel-header"><h2 id="progress-heading">Weekly progress</h2></div><div class="stats"><div class="metric"><span>Planned</span><strong id="planned-total">—</strong><small id="planned-secondary"></small></div><div class="metric actual"><span>Actual logged</span><strong id="actual-total">—</strong><small id="actual-secondary"></small></div><div class="completion"><span>Completion</span><strong id="completion-value">—</strong><div class="progress-track" role="progressbar" id="completion-bar" aria-label="Weekly completion" aria-valuemin="0" aria-valuemax="100"><div></div></div></div></div><div class="chart" id="chart" aria-label="Planned and actual weekly mileage"></div><div class="chart-legend"><span><i class="legend-plan"></i> Planned</span><span><i class="legend-actual"></i> Actual</span></div></section>
-        <section class="panel recovery-panel" aria-labelledby="recovery-heading"><div class="panel-header"><h2 id="recovery-heading">Recovery &amp; adjustment</h2></div><div class="health-metrics"><div><span>RHR</span><strong id="rhr">—</strong><small>bpm</small></div><div><span>HRV</span><strong id="hrv">—</strong><small>ms</small></div><div><span>Sleep</span><strong id="sleep">—</strong><small>h</small></div><div><span>VO₂ max</span><strong id="vo2">—</strong><small>ml/kg/min</small></div></div><p class="small-note" id="health-status">No Health data imported</p><div class="recovery-action"><button class="button primary" id="review-button">Review week</button><div class="recommendation" id="recommendation"><b>Recommendation</b><p>Import Health data or log your runs to review this week.</p></div></div></section>
-        <section class="panel treadmill-panel" aria-labelledby="treadmill-heading"><div class="panel-header"><h2 id="treadmill-heading">Treadmill pace</h2></div><div class="treadmill-content"><div><div class="speed"><strong id="speed-value">4.8</strong> <span>mph</span></div><p id="speed-pace" class="pace"></p></div><div class="speed-presets" role="group" aria-label="Treadmill speed presets"><button data-speed="4.2">4.2</button><button data-speed="4.5">4.5</button><button data-speed="4.8">4.8</button><button data-speed="4.9">4.9</button></div></div><label for="treadmill-slider" class="sr-only">Treadmill speed in miles per hour</label><input id="treadmill-slider" type="range" min="3" max="7" step="0.1" value="4.8"><div class="range-labels"><span>3.0 mph</span><span>7.0 mph</span></div><p class="small-note">Easy: 4.3–4.6 mph · Long: 4.2–4.6 mph. Use a conversational effort and slow down when needed.</p></section>
-      </div>
-    </div>
-    <section class="panel run-panel" aria-labelledby="runs-heading"><div class="panel-header"><div><h2 id="runs-heading">Run log</h2><p class="small-note" id="run-summary"></p></div><div class="log-actions"><select id="log-filter" aria-label="Filter run log"><option value="all">All runs</option><option value="week">Selected week</option></select><button class="button secondary" id="export-button">Export backup</button></div></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Workout</th><th>Distance</th><th>Time</th><th>Avg pace</th><th>Effort</th><th></th></tr></thead><tbody id="run-rows"></tbody></table></div></section>
-    <footer><p>Personal training tracker. Data is saved in this browser, with JSON import and export for weekly Health reviews. Training recommendations are conservative planning aids. If pain, unusual breathlessness, chest pain, faintness or palpitations occur, stop and seek appropriate medical care.</p><p><a href="https://www.alexandriahalf.com/">Alexandria Half</a> · <a href="https://cherryblossom.org/pre-race/events/10-mile/">Cherry Blossom</a> · <a href="https://www.halhigdon.com/training-programs/half-marathon-training/novice-1-half-marathon/">Training reference</a></p></footer>
-  </main>
-  <dialog id="run-dialog"><form id="run-form"><div class="dialog-header"><h2 id="run-dialog-title">Log a run</h2><button type="button" class="close-button" data-close="run-dialog" aria-label="Close">×</button></div><div class="form-grid"><label>Date<input type="date" id="run-date" required></label><label>Workout<select id="run-type"><option value="Easy run">Easy run</option><option value="Long run">Long run</option><option value="Recovery run">Recovery run</option><option value="Race">Race</option><option value="Run">Run</option></select></label><label>Distance<input type="number" id="run-distance" min="0.01" max="100" step="0.01" required></label><label>Unit<select id="run-unit"><option value="mi">mi</option><option value="km">km</option></select></label><label>Duration (minutes, decimals allowed)<input type="number" id="run-duration" min="0.1" max="1440" step="0.01" required></label><label>Effort (1–10, optional)<input type="number" id="run-effort" min="1" max="10" step="1" placeholder="3 = easy"></label></div><label class="checkbox-label"><input type="checkbox" id="run-pain"> Pain or unusual symptoms during this run</label><label>Notes<textarea id="run-notes" maxlength="500" rows="3" placeholder="How did it feel?"></textarea></label><p id="run-form-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" class="button secondary" data-close="run-dialog">Cancel</button><button type="submit" class="button primary">Save run</button></div></form></dialog>
-  <dialog id="import-dialog"><form id="import-form"><div class="dialog-header"><h2>Import Health data</h2><button type="button" class="close-button" data-close="import-dialog" aria-label="Close">×</button></div><p>Import the private weekly JSON from your Health review or a previously exported backup. Known runs are merged without duplicates.</p><label>JSON file<input type="file" id="import-file" accept="application/json,.json"></label><label>Or paste JSON<textarea id="import-text" rows="7" placeholder='{"schemaVersion":1,"runs":[],"weeklyHealth":[]}'></textarea></label><p class="small-note">Data stays on this device. No Health information is sent to GitHub.</p><p class="form-error" id="import-error" role="alert"></p><div class="dialog-actions"><button type="button" class="button secondary" data-close="import-dialog">Cancel</button><button type="submit" class="button primary">Import</button></div></form></dialog>
-  <dialog id="review-dialog"><form id="review-form"><div class="dialog-header"><h2>Review <span id="review-title"></span></h2><button type="button" class="close-button" data-close="review-dialog" aria-label="Close">×</button></div><p class="small-note" id="review-stats"></p><div class="form-grid"><label>Resting HR (bpm)<input id="review-rhr" type="number" min="25" max="150" step="0.1" placeholder="Optional"></label><label>HRV (ms)<input id="review-hrv" type="number" min="1" max="300" step="0.1" placeholder="Optional"></label><label>Sleep (hours/night)<input id="review-sleep" type="number" min="0" max="24" step="0.1" placeholder="Optional"></label><label>VO₂ max<input id="review-vo2" type="number" min="5" max="100" step="0.1" placeholder="Optional"></label><label>Fatigue<select id="review-fatigue"><option value="unknown">Not recorded</option><option value="normal">Normal / recovered</option><option value="high">More tired than usual</option></select></label><label>Health condition<select id="review-symptoms"><option value="unknown">Not recorded</option><option value="none">No pain or unusual symptoms</option><option value="pain">Pain / unusual symptoms</option></select></label></div><label class="checkbox-label"><input type="checkbox" id="review-complete"> All running workouts for this completed week are logged</label><label>Notes<textarea id="review-notes" rows="3" maxlength="500" placeholder="Sleep, soreness, schedule changes, illness…"></textarea></label><div class="review-preview" id="review-preview" aria-live="polite"></div><div class="dialog-actions"><button type="button" class="button secondary" id="save-review">Save review</button><button type="submit" class="button primary" id="apply-adjustment">Apply next-week plan</button></div></form></dialog>
-  <div id="toast" role="status" aria-live="polite"></div>
-</body>
+      <section class="panel run-panel" aria-labelledby="runs-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="runs-heading">Run log</h2>
+            <p class="small-note" id="run-summary"></p>
+          </div>
+          <div class="log-actions">
+            <select id="log-filter" aria-label="Filter run log">
+              <option value="all">All runs</option>
+              <option value="week">Selected week</option></select
+            ><button class="button secondary" id="export-button">
+              Export backup
+            </button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Workout</th>
+                <th>Distance</th>
+                <th>Time</th>
+                <th>Avg pace</th>
+                <th>Effort</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="run-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <footer>
+        <p>
+          Personal training tracker. Data is saved in this browser, with JSON
+          import and export for weekly Health reviews. Training recommendations
+          are conservative planning aids. If pain, unusual breathlessness, chest
+          pain, faintness or palpitations occur, stop and seek appropriate
+          medical care.
+        </p>
+        <p>
+          <a href="https://www.alexandriahalf.com/">Alexandria Half</a> ·
+          <a href="https://cherryblossom.org/pre-race/events/10-mile/"
+            >Cherry Blossom</a
+          >
+          ·
+          <a
+            href="https://www.halhigdon.com/training-programs/half-marathon-training/novice-1-half-marathon/"
+            >Training reference</a
+          >
+        </p>
+      </footer>
+    </main>
+    <dialog id="run-dialog">
+      <form id="run-form">
+        <div class="dialog-header">
+          <h2 id="run-dialog-title">Log a run</h2>
+          <button
+            type="button"
+            class="close-button"
+            data-close="run-dialog"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        <div class="form-grid">
+          <label>Date<input type="date" id="run-date" required /></label
+          ><label
+            >Workout<select id="run-type">
+              <option value="Easy run">Easy run</option>
+              <option value="Long run">Long run</option>
+              <option value="Recovery run">Recovery run</option>
+              <option value="Race">Race</option>
+              <option value="Run">Run</option>
+            </select></label
+          ><label
+            >Distance<input
+              type="number"
+              id="run-distance"
+              min="0.01"
+              max="100"
+              step="0.01"
+              required /></label
+          ><label
+            >Unit<select id="run-unit">
+              <option value="mi">mi</option>
+              <option value="km">km</option>
+            </select></label
+          ><label
+            >Duration (minutes, decimals allowed)<input
+              type="number"
+              id="run-duration"
+              min="0.1"
+              max="1440"
+              step="0.01"
+              required /></label
+          ><label
+            >Effort (1–10, optional)<input
+              type="number"
+              id="run-effort"
+              min="1"
+              max="10"
+              step="1"
+              placeholder="3 = easy"
+          /></label>
+        </div>
+        <label class="checkbox-label"
+          ><input type="checkbox" id="run-pain" /> Pain or unusual symptoms
+          during this run</label
+        ><label
+          >Notes<textarea
+            id="run-notes"
+            maxlength="500"
+            rows="3"
+            placeholder="How did it feel?"
+          ></textarea>
+        </label>
+        <p id="run-form-error" class="form-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button
+            type="button"
+            class="button secondary"
+            data-close="run-dialog"
+          >
+            Cancel</button
+          ><button type="submit" class="button primary">Save run</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="import-dialog">
+      <form id="import-form">
+        <div class="dialog-header">
+          <h2>Import Health data</h2>
+          <button
+            type="button"
+            class="close-button"
+            data-close="import-dialog"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        <p>
+          Import the private weekly JSON from your Health review or a previously
+          exported backup. Known runs are merged without duplicates.
+        </p>
+        <label
+          >JSON file<input
+            type="file"
+            id="import-file"
+            accept="application/json,.json" /></label
+        ><label
+          >Or paste JSON<textarea
+            id="import-text"
+            rows="7"
+            placeholder='{"schemaVersion":1,"runs":[],"weeklyHealth":[]}'
+          ></textarea>
+        </label>
+        <p class="small-note">
+          Data stays on this device. No Health information is sent to GitHub.
+        </p>
+        <p class="form-error" id="import-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button
+            type="button"
+            class="button secondary"
+            data-close="import-dialog"
+          >
+            Cancel</button
+          ><button type="submit" class="button primary">Import</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="review-dialog">
+      <form id="review-form">
+        <div class="dialog-header">
+          <h2>Review <span id="review-title"></span></h2>
+          <button
+            type="button"
+            class="close-button"
+            data-close="review-dialog"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        <p class="small-note" id="review-stats"></p>
+        <div class="form-grid">
+          <label
+            >Resting HR (bpm)<input
+              id="review-rhr"
+              type="number"
+              min="25"
+              max="150"
+              step="0.1"
+              placeholder="Optional" /></label
+          ><label
+            >HRV (ms)<input
+              id="review-hrv"
+              type="number"
+              min="1"
+              max="300"
+              step="0.1"
+              placeholder="Optional" /></label
+          ><label
+            >Sleep (hours/night)<input
+              id="review-sleep"
+              type="number"
+              min="0"
+              max="24"
+              step="0.1"
+              placeholder="Optional" /></label
+          ><label
+            >VO₂ max<input
+              id="review-vo2"
+              type="number"
+              min="5"
+              max="100"
+              step="0.1"
+              placeholder="Optional" /></label
+          ><label
+            >Fatigue<select id="review-fatigue">
+              <option value="unknown">Not recorded</option>
+              <option value="normal">Normal / recovered</option>
+              <option value="high">More tired than usual</option>
+            </select></label
+          ><label
+            >Health condition<select id="review-symptoms">
+              <option value="unknown">Not recorded</option>
+              <option value="none">No pain or unusual symptoms</option>
+              <option value="pain">Pain / unusual symptoms</option>
+            </select></label
+          >
+        </div>
+        <label class="checkbox-label"
+          ><input type="checkbox" id="review-complete" /> All running workouts
+          for this completed week are logged</label
+        ><label
+          >Notes<textarea
+            id="review-notes"
+            rows="3"
+            maxlength="500"
+            placeholder="Sleep, soreness, schedule changes, illness…"
+          ></textarea>
+        </label>
+        <div
+          class="review-preview"
+          id="review-preview"
+          aria-live="polite"
+        ></div>
+        <div class="dialog-actions">
+          <button type="button" class="button secondary" id="save-review">
+            Save review</button
+          ><button type="submit" class="button primary" id="apply-adjustment">
+            Apply next-week plan
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </body>
 </html>
