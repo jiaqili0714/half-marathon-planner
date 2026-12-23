@@ -82,14 +82,17 @@ const freshState = () => ({
   weeklyHealth: [],
   overrides: {},
   baseline: null,
+  lastSync: null,
 });
-let state = freshState();
-try {
-  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-  if (saved?.schemaVersion === 1) state = { ...freshState(), ...saved };
-} catch {
-  /* A new tracker remains available. */
+function readLocalState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return saved?.schemaVersion === 1 ? { ...freshState(), ...saved } : null;
+  } catch {
+    return null;
+  }
 }
+let state = readLocalState() || freshState();
 let selected = currentIndex();
 let editingId = null;
 let toastTimer;
@@ -201,12 +204,19 @@ function renderWeek() {
       const records = state.runs.filter((r) => r.date === day);
       const done = records.length > 0;
       const logged = sum(records.map((r) => r.miles));
-      return `<tr><td><span class="day-tag">${DAYS[i]}</span><span class="dual-sub">${fmtDate(day)}</span></td><td>${weekType(selected, i)}</td><td>${dual(m, true)}</td><td>${speedText(selected, i)}</td><td><button class="status-button ${done ? "complete" : ""}" data-session="${i}" aria-label="${done ? "View logged run" : "Log run"} ${day}">${done ? `✓ ${disp(logged)}` : "+ Log"}</button></td></tr>`;
+      const rest = m === 0;
+      const activity = rest ? "Rest / reassess" : weekType(selected, i);
+      const speed = rest ? "—" : speedText(selected, i);
+      const status =
+        rest && !done
+          ? '<span class="dual-sub">Rest</span>'
+          : `<button class="status-button ${done ? "complete" : ""}" data-session="${i}" aria-label="${done ? "View logged run" : "Log run"} ${day}">${done ? `✓ ${disp(logged)}` : "+ Log"}</button>`;
+      return `<tr><td><span class="day-tag">${DAYS[i]}</span><span class="dual-sub">${fmtDate(day)}</span></td><td>${activity}</td><td>${dual(m, true)}</td><td>${speed}</td><td>${status}</td></tr>`;
     })
     .join("");
   const override = state.overrides[weekStart(selected)];
   $("week-note").textContent = override
-    ? `Adjusted after week ${override.fromWeek}: ${override.reason}`
+    ? `${override.mode === "automatic" ? "Auto-adjusted" : "Adjusted"} after week ${override.fromWeek}: ${override.reason}`
     : raceLabel(selected)
       ? `${raceLabel(selected)} is on Sunday. Keep the preceding sessions easy.`
       : selected === 14
@@ -221,7 +231,7 @@ function renderCalendar() {
       logged = hasActual(i),
       race = raceLabel(i),
       adjusted = state.overrides[weekStart(i)];
-    return `<tr data-week="${i}" tabindex="0" role="button" aria-label="${formatWeek(i)}" ${selected === i ? 'class="selected"' : ""}><td><b>W${i + 1}</b><span class="dual-sub">${fmtDate(weekStart(i))}–${fmtDate(weekEnd(i))}</span>${adjusted ? '<span class="adjusted">Adjusted</span>' : ""}</td>${d.map((m, j) => `<td>${j === 2 && race ? `<span class="race">${race}</span>` : ""}${dual(m)}</td>`).join("")}<td>${dual(total(i))}</td><td class="actual-cell ${logged ? "logged" : ""}">${logged ? dual(actual(i)) : '<span class="dual-sub">—</span>'}</td></tr>`;
+    return `<tr data-week="${i}" tabindex="0" role="button" aria-label="${formatWeek(i)}" ${selected === i ? 'class="selected"' : ""}><td><b>W${i + 1}</b><span class="dual-sub">${fmtDate(weekStart(i))}–${fmtDate(weekEnd(i))}</span>${adjusted ? `<span class="adjusted">${adjusted.mode === "automatic" ? "Auto-adjusted" : "Adjusted"}</span>` : ""}</td>${d.map((m, j) => `<td>${j === 2 && race ? `<span class="race">${race}</span>` : ""}${dual(m)}</td>`).join("")}<td>${dual(total(i))}</td><td class="actual-cell ${logged ? "logged" : ""}">${logged ? dual(actual(i)) : '<span class="dual-sub">—</span>'}</td></tr>`;
   }).join("");
 }
 function renderProgress() {
@@ -257,7 +267,7 @@ function olderMetric(i, k) {
     .sort((a, b) => b.weekStart.localeCompare(a.weekStart))[0];
   return previous?.[k] ?? state.baseline?.[k] ?? null;
 }
-function computeAdjustment(i, review) {
+function computeAdjustment(i, review, automatic = false) {
   if (i === 16)
     return {
       title: "Race week complete",
@@ -275,8 +285,8 @@ function computeAdjustment(i, review) {
     return {
       title: "Pause and assess symptoms",
       reason:
-        "Do not increase training while pain or unusual symptoms persist. Seek appropriate medical advice when needed.",
-      distances: null,
+        "Do not increase training while pain or unusual symptoms persist. Seek appropriate medical advice when needed. Reassess race participation if applicable.",
+      distances: automatic ? [0, 0, raceLabel(next) ? base[2] : 0] : null,
     };
   if (localToday() <= weekEnd(i) || !review.workoutsComplete)
     return {
@@ -285,7 +295,10 @@ function computeAdjustment(i, review) {
         "Confirm the full week of activity before changing future mileage. Continue easy running as tolerated.",
       distances: null,
     };
-  if (review.symptoms !== "none" || review.fatigue === "unknown")
+  if (
+    !automatic &&
+    (review.symptoms !== "none" || review.fatigue === "unknown")
+  )
     return {
       title: "Check how you feel",
       reason:
@@ -297,29 +310,42 @@ function computeAdjustment(i, review) {
       title: "Review your return to running",
       reason:
         "No runs were logged this week. Reassess the starting load before resuming a higher schedule.",
-      distances: null,
+      distances: automatic ? [0, 0, raceLabel(next) ? base[2] : 0] : null,
     };
+  const priorRhr = olderMetric(i, "rhr");
+  const priorHrv = olderMetric(i, "hrv");
   const highRhr =
-    review.rhr != null &&
-    olderMetric(i, "rhr") != null &&
-    review.rhr >= olderMetric(i, "rhr") + 5;
+    review.rhr != null && priorRhr != null && review.rhr >= priorRhr + 5;
   const lowHrv =
-    review.hrv != null &&
-    olderMetric(i, "hrv") > 0 &&
-    review.hrv < olderMetric(i, "hrv") * 0.8;
+    review.hrv != null && priorHrv > 0 && review.hrv < priorHrv * 0.8;
   const lowSleep = review.sleep != null && review.sleep < 6;
   const recoveryFlags = [highRhr, lowHrv, lowSleep].filter(Boolean).length;
   const tired = review.fatigue === "high" || recoveryFlags >= 2;
-  if (raceLabel(next))
+  const comparableRecovery = [
+    review.rhr != null && priorRhr != null,
+    review.hrv != null && priorHrv > 0,
+    review.sleep != null,
+  ].filter(Boolean).length;
+  // An automatic review cannot infer how someone feels from wearable data.
+  // Missing recovery data or one adverse trend caps the next week at completed mileage.
+  const cautious = automatic && (comparableRecovery < 2 || recoveryFlags > 0);
+  const limited = tired || a < p * 0.8 || cautious;
+  if (raceLabel(next)) {
+    const needsReview = limited || (automatic && review.symptoms !== "none");
     return {
       title: "Race readiness check",
-      reason:
-        tired || a < p * 0.8
-          ? "Recent training or recovery needs attention. Reassess race readiness rather than trying to make up missed mileage."
-          : "Keep the short pre-race runs easy. Plan race effort based on how you recover.",
-      distances: null,
+      reason: needsReview
+        ? "Keep pre-race sessions short and easy. Reassess race readiness if recovery or symptoms are uncertain."
+        : "Keep the short pre-race runs easy. Plan race effort based on how you recover.",
+      distances: automatic
+        ? [
+            needsReview ? Math.min(base[0], 2) : base[0],
+            needsReview ? Math.min(base[1], 2) : base[1],
+            base[2],
+          ]
+        : null,
     };
-  const limited = tired || a < p * 0.8;
+  }
   const cap = limited
     ? Math.min(sum(base), a * (tired ? 0.85 : 1.0))
     : Math.min(sum(base), a * 1.1);
@@ -330,7 +356,7 @@ function computeAdjustment(i, review) {
       title: "Rebuild gradually",
       reason:
         "Current recorded volume is too low to infer a safe three-run plan. Choose short comfortable sessions and reassess.",
-      distances: null,
+      distances: automatic ? [0, 0, 0] : null,
     };
   const long = floorQuarter(
     Math.min(base[2], longest + (limited ? 0 : 1), target * 0.52),
@@ -344,16 +370,20 @@ function computeAdjustment(i, review) {
       title: "Rebuild gradually",
       reason:
         "Start with smaller comfortable sessions and reassess before increasing mileage.",
-      distances: null,
+      distances: automatic ? [0, 0, 0] : null,
     };
   const same = adjusted.every((x, j) => x === base[j]);
   const reason = tired
     ? "Recovery indicators or reported fatigue suggest a lighter week."
     : a < p * 0.8
       ? "Recorded miles were below the weekly target. Build from the completed volume."
-      : same
-        ? "Completed mileage and reported recovery support the scheduled next week."
-        : "Build gradually from your completed mileage and longest run.";
+      : cautious
+        ? "Recovery data is limited or shows a change. Keep mileage at or below the recorded week."
+        : automatic && review.symptoms !== "none"
+          ? "Gradual progression based on recorded mileage and recovery trends. Check how you feel before each run."
+          : same
+            ? "Completed mileage and reported recovery support the scheduled next week."
+            : "Build gradually from your completed mileage and longest run.";
   return {
     title: same
       ? "Keep the next week"
@@ -384,10 +414,17 @@ function renderRecovery() {
     : fallback
       ? `Latest available: ${fallback.period || fmtDate(fallback.weekStart)} · not this week's measurements`
       : "No Health data imported";
-  const rec = review ? computeAdjustment(selected, review) : null;
+  const rec = review
+    ? computeAdjustment(selected, review, review.automatic === true)
+    : null;
+  const sync = state.lastSync;
+  $("sync-status").textContent = sync
+    ? `Last Health sync: ${fmtDate(sync.asOf)} · ${sync.message}`
+    : "Weekly Health sync · Mondays, 9 AM ET";
+  $("sync-status").dataset.state = sync?.status || "waiting";
   $("recommendation").innerHTML = rec
     ? `<b>${text(rec.title)}</b><p>${text(rec.reason)}</p>`
-    : "<b>Recommendation</b><p>Import Health data or log your runs to review this week.</p>";
+    : "<b>Recommendation</b><p>Weekly Health sync reviews the previous week and adapts the next plan when coverage is complete.</p>";
 }
 function renderSpeed() {
   const s = state.speed;
@@ -522,6 +559,7 @@ function cleanHealth(raw) {
     record.fatigue = raw.fatigue;
   if (["unknown", "none", "pain"].includes(raw.symptoms))
     record.symptoms = raw.symptoms;
+  if (raw.automatic === true) record.automatic = true;
   return record;
 }
 function cleanRun(r) {
@@ -586,19 +624,68 @@ function parseImport(value) {
       distances: val.distances.map((x) => round(x, 2)),
       reason: String(val.reason || "Restored adjustment").slice(0, 250),
       fromWeek: inRange(val.fromWeek, 1, 17) ? val.fromWeek : ix,
+      mode: val.mode === "automatic" ? "automatic" : "manual",
     };
   }
+  let healthSync = null;
+  if (data.healthSync !== undefined) {
+    const sync = data.healthSync;
+    if (
+      !sync ||
+      !validDate(sync.asOf) ||
+      sync.asOf > localToday() ||
+      !["baseline", "weekly"].includes(sync.kind)
+    ) {
+      throw Error("Health sync metadata is invalid or dated in the future.");
+    }
+    if (
+      sync.kind === "weekly" &&
+      (!validDate(sync.weekStart) ||
+        !weekly.some((record) => record.weekStart === sync.weekStart))
+    ) {
+      throw Error("Weekly Health sync needs the matching weeklyHealth record.");
+    }
+    healthSync = {
+      kind: sync.kind,
+      asOf: sync.asOf,
+      weekStart: sync.kind === "weekly" ? sync.weekStart : null,
+    };
+  }
+  const savedSync = data.lastSync;
+  const lastSync =
+    savedSync &&
+    validDate(savedSync.asOf) &&
+    savedSync.asOf <= localToday() &&
+    ["synced", "partial"].includes(savedSync.status) &&
+    typeof savedSync.message === "string"
+      ? {
+          asOf: savedSync.asOf,
+          status: savedSync.status,
+          message: savedSync.message.slice(0, 250),
+          kind: savedSync.kind,
+          weekStart: validDate(savedSync.weekStart)
+            ? savedSync.weekStart
+            : null,
+          updatedWeek: inRange(savedSync.updatedWeek, 1, 17)
+            ? savedSync.updatedWeek
+            : null,
+        }
+      : null;
   return {
     runs,
     weekly,
     baseline,
     overrides,
+    healthSync,
+    lastSync,
     unit: ["mi", "km"].includes(data.unit) ? data.unit : null,
     speed: inRange(data.speed, 3, 7) ? round(data.speed) : null,
   };
 }
 function mergeImport(data) {
   let added = 0;
+  const staleSync =
+    data.healthSync && state.lastSync?.asOf > data.healthSync.asOf;
   for (const r of data.runs) {
     const existing = state.runs.find(
       (x) =>
@@ -608,7 +695,7 @@ function mergeImport(data) {
           Math.abs(x.minutes - r.minutes) < 0.3),
     );
     if (existing) {
-      if (existing.source !== "manual" && r.source === "health") {
+      if (!staleSync && existing.source !== "manual" && r.source === "health") {
         existing.miles = r.miles;
         existing.minutes = r.minutes;
       }
@@ -624,9 +711,19 @@ function mergeImport(data) {
     if (i === -1) state.weeklyHealth.push(record);
     else {
       const old = state.weeklyHealth[i];
+      if (data.healthSync && old.asOf && record.asOf && old.asOf > record.asOf)
+        continue;
       const incoming = Object.fromEntries(
         Object.entries(record).filter(([, v]) => v !== null),
       );
+      // A later, incomplete source refresh cannot negate a verified workout log.
+      if (
+        data.healthSync &&
+        old.workoutsComplete &&
+        incoming.workoutsComplete === false
+      ) {
+        delete incoming.workoutsComplete;
+      }
       state.weeklyHealth[i] = {
         ...old,
         ...incoming,
@@ -636,11 +733,73 @@ function mergeImport(data) {
       };
     }
   }
-  if (data.baseline) state.baseline = { ...state.baseline, ...data.baseline };
+  if (
+    data.baseline &&
+    !staleSync &&
+    (!state.baseline?.asOf ||
+      !data.baseline.asOf ||
+      data.baseline.asOf >= state.baseline.asOf)
+  ) {
+    state.baseline = { ...state.baseline, ...data.baseline };
+  }
   state.overrides = { ...state.overrides, ...data.overrides };
+  if (
+    data.lastSync &&
+    (!state.lastSync || data.lastSync.asOf > state.lastSync.asOf)
+  )
+    state.lastSync = data.lastSync;
   if (data.unit) state.unit = data.unit;
   if (data.speed) state.speed = data.speed;
   return added;
+}
+function applyHealthSync(sync) {
+  if (!sync || (state.lastSync?.asOf && sync.asOf < state.lastSync.asOf))
+    return null;
+  const finish = (status, message, updatedWeek = null) => {
+    state.lastSync = { ...sync, status, message, updatedWeek };
+    return state.lastSync;
+  };
+  if (sync.kind === "baseline") return finish("synced", "Baseline refreshed");
+  const i = difference(sync.weekStart, START) / 7;
+  const review = state.weeklyHealth.find(
+    (record) => record.weekStart === sync.weekStart,
+  );
+  if (
+    !review ||
+    !review.workoutsComplete ||
+    localToday() <= addDays(sync.weekStart, 6)
+  ) {
+    return finish("partial", "Incomplete workout coverage · plan held");
+  }
+  if (i < 0)
+    return finish("synced", "Preparation week synced · initial plan retained");
+  if (i >= BLUEPRINT.length - 1)
+    return finish("synced", "Final race week synced · recovery next");
+  const next = i + 1;
+  if (next !== currentIndex() || localToday() > RACE) {
+    return finish("synced", "Past workouts synced · historical plans retained");
+  }
+  const existing = state.overrides[weekStart(next)];
+  if (existing && existing.mode !== "automatic") {
+    return finish("synced", `Week ${next + 1} manual plan retained`);
+  }
+  if (weekRuns(next).length) {
+    return finish("synced", `Week ${next + 1} already started · plan retained`);
+  }
+  review.automatic = true;
+  const adjustment = computeAdjustment(i, review, true);
+  if (!adjustment.distances) return finish("partial", adjustment.title);
+  state.overrides[weekStart(next)] = {
+    distances: adjustment.distances,
+    reason: adjustment.reason,
+    fromWeek: i + 1,
+    mode: "automatic",
+  };
+  return finish(
+    "synced",
+    `Week ${next + 1} reviewed · ${disp(sum(adjustment.distances))} planned`,
+    next + 1,
+  );
 }
 async function handleImport(event) {
   event.preventDefault();
@@ -652,12 +811,21 @@ async function handleImport(event) {
     const source =
       $("import-text").value.trim() || (file ? await file.text() : "");
     if (!source) throw Error("Select a JSON file or paste its content.");
-    const data = parseImport(source),
-      added = mergeImport(data);
-    save();
+    const data = parseImport(source);
+    // The scheduler may be using another tab of the same browser profile.
+    state = readLocalState() || state;
+    const added = mergeImport(data);
+    const sync = applyHealthSync(data.healthSync);
+    const persisted = save();
     $("import-dialog").close();
     render();
-    toast(`Import complete · ${added} new run${added === 1 ? "" : "s"}`);
+    if (persisted) {
+      toast(
+        sync
+          ? `Health sync ${sync.status === "partial" ? "partial" : "complete"} · ${sync.message}`
+          : `Import complete · ${added} new run${added === 1 ? "" : "s"}`,
+      );
+    }
   } catch (e) {
     $("import-error").textContent = e.message || "Could not read the file.";
   }
@@ -725,6 +893,7 @@ function persistReview(apply) {
       distances: rec.distances,
       reason: rec.reason,
       fromWeek: selected + 1,
+      mode: "manual",
     };
   }
   save();
@@ -822,4 +991,9 @@ document
   .forEach((b) =>
     b.addEventListener("click", () => $(b.dataset.close).close()),
   );
+window.addEventListener("storage", (event) => {
+  if (event.key !== STORAGE_KEY) return;
+  state = readLocalState() || freshState();
+  render();
+});
 render();

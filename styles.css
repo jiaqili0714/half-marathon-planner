@@ -1399,3 +1399,36 @@ dialog p {
     font-size: 26px;
   }
 }
+
+.sync-banner {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  margin-top: 10px;
+  border: 1px solid #dce8e3;
+  border-radius: 9px;
+  background: #f7faf9;
+  font-size: 12px;
+}
+.sync-banner strong {
+  color: var(--dark);
+  font-weight: 700;
+}
+.sync-banner p {
+  color: var(--sub);
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.sync-dot {
+  display: block;
+  flex: 0 0 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-top: 4px;
+  background: var(--green);
+}
+.sync-banner:has([data-state="partial"]) .sync-dot {
+  background: #af801b;
+}

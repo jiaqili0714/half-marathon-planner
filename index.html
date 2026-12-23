@@ -197,13 +197,25 @@
               </div>
             </div>
             <p class="small-note" id="health-status">No Health data imported</p>
+            <div class="sync-banner">
+              <span class="sync-dot" aria-hidden="true"></span>
+              <div>
+                <strong>Auto Health sync</strong>
+                <p id="sync-status" role="status">
+                  Weekly Health sync · Mondays, 9 AM ET
+                </p>
+              </div>
+            </div>
             <div class="recovery-action">
               <button class="button primary" id="review-button">
                 Review week
               </button>
               <div class="recommendation" id="recommendation">
                 <b>Recommendation</b>
-                <p>Import Health data or log your runs to review this week.</p>
+                <p>
+                  Weekly Health sync reviews the previous week and adapts the
+                  next plan when coverage is complete.
+                </p>
               </div>
             </div>
           </section>
@@ -286,11 +298,11 @@
       </section>
       <footer>
         <p>
-          Personal training tracker. Data is saved in this browser, with JSON
-          import and export for weekly Health reviews. Training recommendations
-          are conservative planning aids. If pain, unusual breathlessness, chest
-          pain, faintness or palpitations occur, stop and seek appropriate
-          medical care.
+          Personal training tracker. The scheduled Codex Health review syncs to
+          this browser every Monday when available. JSON backup import and
+          export remain available. Training recommendations are conservative
+          planning aids. If pain, unusual breathlessness, chest pain, faintness
+          or palpitations occur, stop and seek appropriate medical care.
         </p>
         <p>
           <a href="https://www.alexandriahalf.com/">Alexandria Half</a> ·
@@ -396,8 +408,9 @@
           </button>
         </div>
         <p>
-          Import the private weekly JSON from your Health review or a previously
-          exported backup. Known runs are merged without duplicates.
+          Import a private Health sync or a previously exported backup. Known
+          runs are merged without duplicates. A scheduled weekly sync can
+          automatically update the next week when complete.
         </p>
         <label
           >JSON file<input
