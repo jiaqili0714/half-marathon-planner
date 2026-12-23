@@ -362,11 +362,7 @@ tbody tr:last-child td {
   font-weight: 750;
   color: #084c37;
 }
-.day-tag small {
-  font-size: 10px;
-  color: var(--sub);
-  display: block;
-}
+
 .dual {
   font-weight: 650;
   display: block;
@@ -387,21 +383,7 @@ tbody tr:last-child td {
   color: var(--sub);
   font-weight: 450;
 }
-.status-button {
-  border: 1px solid #c5d8d0;
-  border-radius: 7px;
-  padding: 5px 9px;
-  background: #fff;
-  color: var(--dark);
-  font-size: 11px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-.status-button.complete {
-  background: #ddf6e5;
-  border-color: #9adfb3;
-  color: #087235;
-}
+
 .small-note {
   font-size: 12px;
   color: var(--muted);
@@ -736,36 +718,14 @@ input[type="range"] {
 .run-panel .panel-header {
   margin-bottom: 9px;
 }
-.run-actions {
-  display: flex;
-  gap: 6px;
-}
+
 .empty-row {
   padding: 22px 12px;
   text-align: center;
   color: var(--muted);
   white-space: normal;
 }
-.notes-cell {
-  white-space: normal;
-  max-width: 200px;
-}
-.inline-action {
-  border: 0;
-  background: transparent;
-  color: var(--green);
-  font-size: 12px;
-  font-weight: 650;
-  padding: 6px;
-}
-.inline-action.delete {
-  color: #9c463b;
-}
-.logged-pill {
-  font-size: 11px;
-  color: var(--green);
-  font-weight: 650;
-}
+
 footer {
   color: var(--muted);
   font-size: 12px;
@@ -1366,9 +1326,6 @@ dialog p {
   .workouts .dual-sub {
     font-size: 10px;
   }
-  .status-button {
-    padding: 4px 7px;
-  }
 }
 @media (max-width: 400px) {
   .milestone.cherry b,
@@ -1400,35 +1357,149 @@ dialog p {
   }
 }
 
-.sync-banner {
-  display: flex;
-  gap: 9px;
-  align-items: flex-start;
-  padding: 10px 12px;
-  margin-top: 10px;
-  border: 1px solid #dce8e3;
-  border-radius: 9px;
-  background: #f7faf9;
-  font-size: 12px;
+.mobile-label {
+  display: none;
 }
-.sync-banner strong {
-  color: var(--dark);
-  font-weight: 700;
+.workouts th {
+  white-space: normal;
 }
-.sync-banner p {
-  color: var(--sub);
-  margin: 2px 0 0;
-  font-size: 11px;
-  line-height: 1.4;
-}
-.sync-dot {
+.workouts .actual-note {
   display: block;
-  flex: 0 0 9px;
-  height: 9px;
-  border-radius: 50%;
-  margin-top: 4px;
-  background: var(--green);
+  color: var(--muted);
+  font-size: 10px;
+  white-space: normal;
 }
-.sync-banner:has([data-state="partial"]) .sync-dot {
-  background: #af801b;
+.workouts .actual-note.met {
+  color: var(--green);
+  font-weight: 650;
+}
+.workouts .target-speed {
+  white-space: nowrap;
+  color: var(--green);
+}
+.workout-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.workout-metrics > div {
+  padding: 10px;
+  background: #f4f8f6;
+  border-radius: 9px;
+}
+.workout-metrics span,
+.workout-metrics small {
+  display: block;
+  color: var(--sub);
+  font-size: 11px;
+}
+.workout-metrics strong {
+  display: block;
+  line-height: 1.15;
+  font-size: clamp(17px, 1.6vw, 23px);
+  font-weight: 760;
+  letter-spacing: -0.5px;
+  margin: 4px 0;
+}
+.performance-verdict {
+  margin-top: 12px;
+  padding: 12px;
+  background: #e9f8f1;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.performance-verdict b {
+  color: var(--dark);
+  font-weight: 740;
+}
+.performance-verdict p {
+  margin: 4px 0 0;
+  color: var(--sub);
+}
+.sync-timestamp {
+  font-size: 11px;
+  border-top: 1px solid var(--line);
+  padding-top: 7px;
+}
+.sync-timestamp[data-state="partial"] {
+  color: #987019;
+}
+@media (min-width: 761px) and (max-width: 1070px) {
+  .workouts {
+    min-width: 600px;
+  }
+  .workout-metrics {
+    gap: 5px;
+  }
+  .workout-metrics > div {
+    padding: 7px;
+  }
+}
+@media (max-width: 760px) {
+  .workout-review-panel {
+    order: 2;
+  }
+  .recovery-panel {
+    order: 3;
+  }
+  .treadmill-panel {
+    order: 4;
+  }
+  .calendar-panel {
+    order: 5;
+  }
+  .workouts tr {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 9px;
+    padding: 12px 9px;
+  }
+  .workouts td:first-child {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .workouts td:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+  .workouts td:nth-child(3) {
+    grid-column: 1;
+    grid-row: 2;
+    text-align: left;
+  }
+  .workouts td:nth-child(4) {
+    grid-column: 2;
+    grid-row: 2;
+    text-align: left;
+  }
+  .workouts td:nth-child(5) {
+    grid-column: 1;
+    grid-row: 3;
+    text-align: left;
+  }
+  .workouts td:nth-child(6) {
+    grid-column: 2;
+    grid-row: 3;
+    text-align: left;
+  }
+  .workouts .mobile-label {
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 550;
+    margin-bottom: 2px;
+  }
+  .workout-metrics {
+    gap: 6px;
+  }
+  .workout-metrics > div {
+    padding: 8px;
+  }
+  .workout-metrics strong {
+    font-size: 18px;
+  }
 }

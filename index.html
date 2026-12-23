@@ -18,7 +18,6 @@
           <button class="button secondary" id="import-button">
             Import data
           </button>
-          <button class="button primary" id="log-button">+ Log run</button>
         </div>
       </div>
     </header>
@@ -92,9 +91,10 @@
                   <tr>
                     <th>Day</th>
                     <th>Workout</th>
-                    <th>Distance</th>
-                    <th>Treadmill speed</th>
-                    <th>Status</th>
+                    <th>Plan · treadmill</th>
+                    <th>Actual</th>
+                    <th>Avg speed</th>
+                    <th>Avg HR</th>
                   </tr>
                 </thead>
                 <tbody id="workout-rows"></tbody>
@@ -147,7 +147,7 @@
                 ><small id="planned-secondary"></small>
               </div>
               <div class="metric actual">
-                <span>Actual logged</span><strong id="actual-total">—</strong
+                <span>Actual</span><strong id="actual-total">—</strong
                 ><small id="actual-secondary"></small>
               </div>
               <div class="completion">
@@ -175,6 +175,19 @@
             </div>
           </section>
           <section
+            class="panel workout-review-panel"
+            aria-labelledby="workout-review-heading"
+          >
+            <div class="panel-header">
+              <div>
+                <h2 id="workout-review-heading">Workout review</h2>
+                <p id="review-period" class="small-note"></p>
+              </div>
+            </div>
+            <div class="workout-metrics" id="workout-metrics"></div>
+            <div class="performance-verdict" id="performance-verdict"></div>
+          </section>
+          <section
             class="panel recovery-panel"
             aria-labelledby="recovery-heading"
           >
@@ -197,24 +210,22 @@
               </div>
             </div>
             <p class="small-note" id="health-status">No Health data imported</p>
-            <div class="sync-banner">
-              <span class="sync-dot" aria-hidden="true"></span>
-              <div>
-                <strong>Auto Health sync</strong>
-                <p id="sync-status" role="status">
-                  Weekly Health sync · Mondays, 9 AM ET
-                </p>
-              </div>
-            </div>
+            <p
+              id="sync-status"
+              class="small-note sync-timestamp"
+              aria-live="polite"
+            >
+              Health sync · 9 AM and 9 PM ET
+            </p>
             <div class="recovery-action">
               <button class="button primary" id="review-button">
-                Review week
+                Recovery notes
               </button>
               <div class="recommendation" id="recommendation">
                 <b>Recommendation</b>
                 <p>
-                  Weekly Health sync reviews the previous week and adapts the
-                  next plan when coverage is complete.
+                  Daily sync updates your performance. The remaining calendar is
+                  reprojected after each complete weekly review.
                 </p>
               </div>
             </div>
@@ -257,9 +268,8 @@
             <div class="range-labels">
               <span>3.0 mph</span><span>7.0 mph</span>
             </div>
-            <p class="small-note">
-              Easy: 4.3–4.6 mph · Long: 4.2–4.6 mph. Use a conversational effort
-              and slow down when needed.
+            <p class="small-note" id="speed-guidance">
+              Use a conversational effort and slow down when needed.
             </p>
           </section>
         </div>
@@ -267,11 +277,15 @@
       <section class="panel run-panel" aria-labelledby="runs-heading">
         <div class="panel-header">
           <div>
-            <h2 id="runs-heading">Run log</h2>
+            <h2 id="runs-heading">Workout history</h2>
             <p class="small-note" id="run-summary"></p>
+            <p class="small-note">
+              Avg speed is recorded distance ÷ duration (treadmill-equivalent
+              mph); HR is the workout-window average when available.
+            </p>
           </div>
           <div class="log-actions">
-            <select id="log-filter" aria-label="Filter run log">
+            <select id="log-filter" aria-label="Filter workout history">
               <option value="all">All runs</option>
               <option value="week">Selected week</option></select
             ><button class="button secondary" id="export-button">
@@ -288,8 +302,8 @@
                 <th>Distance</th>
                 <th>Time</th>
                 <th>Avg pace</th>
-                <th>Effort</th>
-                <th></th>
+                <th>Avg speed</th>
+                <th>Avg HR</th>
               </tr>
             </thead>
             <tbody id="run-rows"></tbody>
@@ -299,10 +313,11 @@
       <footer>
         <p>
           Personal training tracker. The scheduled Codex Health review syncs to
-          this browser every Monday when available. JSON backup import and
-          export remain available. Training recommendations are conservative
-          planning aids. If pain, unusual breathlessness, chest pain, faintness
-          or palpitations occur, stop and seek appropriate medical care.
+          this browser at 9 AM and 9 PM ET when the computer and Health
+          connection are available. JSON backup import and export remain
+          available. Training recommendations are conservative planning aids. If
+          pain, unusual breathlessness, chest pain, faintness or palpitations
+          occur, stop and seek appropriate medical care.
         </p>
         <p>
           <a href="https://www.alexandriahalf.com/">Alexandria Half</a> ·
@@ -317,83 +332,6 @@
         </p>
       </footer>
     </main>
-    <dialog id="run-dialog">
-      <form id="run-form">
-        <div class="dialog-header">
-          <h2 id="run-dialog-title">Log a run</h2>
-          <button
-            type="button"
-            class="close-button"
-            data-close="run-dialog"
-            aria-label="Close"
-          >
-            ×
-          </button>
-        </div>
-        <div class="form-grid">
-          <label>Date<input type="date" id="run-date" required /></label
-          ><label
-            >Workout<select id="run-type">
-              <option value="Easy run">Easy run</option>
-              <option value="Long run">Long run</option>
-              <option value="Recovery run">Recovery run</option>
-              <option value="Race">Race</option>
-              <option value="Run">Run</option>
-            </select></label
-          ><label
-            >Distance<input
-              type="number"
-              id="run-distance"
-              min="0.01"
-              max="100"
-              step="0.01"
-              required /></label
-          ><label
-            >Unit<select id="run-unit">
-              <option value="mi">mi</option>
-              <option value="km">km</option>
-            </select></label
-          ><label
-            >Duration (minutes, decimals allowed)<input
-              type="number"
-              id="run-duration"
-              min="0.1"
-              max="1440"
-              step="0.01"
-              required /></label
-          ><label
-            >Effort (1–10, optional)<input
-              type="number"
-              id="run-effort"
-              min="1"
-              max="10"
-              step="1"
-              placeholder="3 = easy"
-          /></label>
-        </div>
-        <label class="checkbox-label"
-          ><input type="checkbox" id="run-pain" /> Pain or unusual symptoms
-          during this run</label
-        ><label
-          >Notes<textarea
-            id="run-notes"
-            maxlength="500"
-            rows="3"
-            placeholder="How did it feel?"
-          ></textarea>
-        </label>
-        <p id="run-form-error" class="form-error" role="alert"></p>
-        <div class="dialog-actions">
-          <button
-            type="button"
-            class="button secondary"
-            data-close="run-dialog"
-          >
-            Cancel</button
-          ><button type="submit" class="button primary">Save run</button>
-        </div>
-      </form>
-    </dialog>
     <dialog id="import-dialog">
       <form id="import-form">
         <div class="dialog-header">
@@ -520,7 +458,7 @@
           <button type="button" class="button secondary" id="save-review">
             Save review</button
           ><button type="submit" class="button primary" id="apply-adjustment">
-            Apply next-week plan
+            Apply updated calendar
           </button>
         </div>
       </form>
