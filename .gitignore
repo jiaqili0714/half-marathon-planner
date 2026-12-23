@@ -1,0 +1,4 @@
+.DS_Store
+private-data/
+*health*.json
+*backup*.json
