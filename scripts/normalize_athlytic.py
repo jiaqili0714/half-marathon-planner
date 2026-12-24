@@ -5,6 +5,7 @@ import argparse
 import datetime as dt
 import json
 import math
+import sys
 from pathlib import Path
 
 
@@ -28,14 +29,21 @@ def section(day, key):
 
 
 def normalize_export(export):
-    if export.get("source") != "Athlytic" or export.get("schema_version") != 1:
+    if (
+        not isinstance(export, dict)
+        or export.get("source") != "Athlytic"
+        or export.get("schema_version") != 1
+    ):
         raise ValueError("Expected an Athlytic schema_version 1 export.")
     if not isinstance(export.get("days"), list):
         raise ValueError("Athlytic export is missing its days array.")
     generated = dt.datetime.fromisoformat(
         export["generated_at"].replace("Z", "+00:00")
     )
+    if generated.tzinfo is None:
+        raise ValueError("The export timestamp needs a time zone.")
     as_of = generated.date().isoformat()
+    exported_at = generated.isoformat()
     days, workouts = [], []
     for day in export["days"]:
         date = date_string(day.get("date"))
@@ -45,7 +53,7 @@ def normalize_export(export):
         sleep = section(day, "sleep")
         exertion = section(day, "exertion")
         load = section(day, "training_load")
-        record = {"date": date, "asOf": as_of}
+        record = {"date": date, "asOf": as_of, "exportedAt": exported_at}
         if isinstance(day.get("day_ended"), bool):
             record["dayEnded"] = day["day_ended"]
         fields = {
@@ -71,7 +79,8 @@ def normalize_export(export):
         if isinstance(rating, str) and rating:
             fields["trainingLoadRating"] = rating[:60]
         record.update({key: val for key, val in fields.items() if val is not None})
-        if any(key not in ("date", "asOf", "dayEnded") for key in record):
+        metadata = ("date", "asOf", "exportedAt", "dayEnded")
+        if any(key not in metadata for key in record):
             days.append(record)
         for workout in day.get("workouts", []):
             if str(workout.get("type", "")).lower() != "running":
@@ -98,6 +107,7 @@ def normalize_export(export):
             workouts.append({
                 "date": date,
                 "asOf": as_of,
+                "exportedAt": exported_at,
                 "start": start,
                 "miles": round(distance / 1.609344 if unit == "km" else distance, 5),
                 "minutes": duration,
@@ -106,13 +116,36 @@ def normalize_export(export):
     return generated, days, workouts
 
 
-def merge_exports(paths):
-    exports = [
-        normalize_export(json.loads(path.read_text(encoding="utf-8")))
-        for path in paths
-    ]
+def read_export(path):
+    return normalize_export(json.loads(path.read_text(encoding="utf-8-sig")))
+
+
+def directory_exports(directory):
+    exports = []
+    for path in directory.iterdir():
+        if (
+            path.suffix.lower() not in (".json", ".txt")
+            or path.is_symlink()
+            or not path.is_file()
+        ):
+            continue
+        try:
+            exports.append(read_export(path))
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            print(
+                f"Skipped unreadable or unsupported export: {path.name}",
+                file=sys.stderr,
+            )
+    if not exports:
+        raise ValueError("No readable Athlytic v1 exports in the specified folder.")
+    return exports
+
+
+def merge_exports(exports):
     days, workouts = {}, {}
-    for _, incoming_days, incoming_workouts in sorted(exports, key=lambda export: export[0]):
+    for _, incoming_days, incoming_workouts in sorted(
+        exports, key=lambda export: export[0]
+    ):
         for record in incoming_days:
             previous = days.get(record["date"], {})
             days[record["date"]] = {**previous, **record}
@@ -129,11 +162,21 @@ def merge_exports(paths):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("exports", nargs="+", type=Path)
+    parser.add_argument("exports", nargs="*", type=Path)
+    parser.add_argument(
+        "--directory", type=Path, help="Scan JSON and text exports in a private folder"
+    )
     args = parser.parse_args()
+    if bool(args.exports) == bool(args.directory):
+        parser.error("Supply export files or --directory, but not both.")
     try:
-        result = merge_exports(args.exports)
-    except (OSError, ValueError, TypeError, KeyError) as error:
+        exports = (
+            directory_exports(args.directory)
+            if args.directory
+            else [read_export(path) for path in args.exports]
+        )
+        result = merge_exports(exports)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         parser.exit(1, f"Athlytic import failed: {error}\n")
     print(json.dumps(result, ensure_ascii=False, allow_nan=False))
 

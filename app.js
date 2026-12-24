@@ -574,8 +574,16 @@ function renderAthlytic() {
   const load = relevant.find(
     (record) => record.trainingLoadRatio != null || record.trainingLoadRating,
   );
-  $("athlytic-date").textContent =
-    `Export ${fmtDate(latest.asOf || latest.date)}`;
+  const exportTime = latest.exportedAt
+    ? new Date(latest.exportedAt).toLocaleString("en-US", {
+        timeZone: "America/New_York",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      }) + " ET"
+    : fmtDate(latest.asOf || latest.date);
+  $("athlytic-date").textContent = `Export ${exportTime}`;
   $("athlytic-value-recovery").textContent = recovery
     ? `${round(recovery.recoveryPct, 0)}%`
     : "—";
@@ -1105,6 +1113,8 @@ function cleanAthlytic(record) {
     record.asOf <= localToday()
   )
     cleaned.asOf = record.asOf;
+  const exportedAt = athlyticExportTime(record, cleaned.asOf);
+  if (exportedAt) cleaned.exportedAt = exportedAt;
   for (const [key, min, max] of [
     ["recoveryPct", 0, 100],
     ["sleepQualityPct", 0, 100],
@@ -1135,6 +1145,25 @@ function cleanAthlytic(record) {
     cleaned.trainingLoadRating = record.trainingLoadRating.slice(0, 60);
   return cleaned;
 }
+function athlyticExportTime(record, asOf) {
+  const time = record.exportedAt;
+  return typeof time === "string" &&
+    time.slice(0, 10) === asOf &&
+    /T.*(?:Z|[+-]\d{2}:\d{2})$/.test(time) &&
+    Number.isFinite(Date.parse(time))
+    ? time
+    : null;
+}
+function olderAthlyticExport(previous, incoming) {
+  if (previous.asOf && !incoming.asOf) return true;
+  if (previous.asOf && incoming.asOf && previous.asOf !== incoming.asOf)
+    return previous.asOf > incoming.asOf;
+  return Boolean(
+    previous.exportedAt &&
+      (!incoming.exportedAt ||
+        Date.parse(previous.exportedAt) > Date.parse(incoming.exportedAt)),
+  );
+}
 function cleanAthlyticWorkout(workout) {
   if (
     !workout ||
@@ -1148,16 +1177,20 @@ function cleanAthlyticWorkout(workout) {
     !inRange(workout.effort, 0, 10)
   )
     throw Error("Invalid Athlytic workout effort record.");
+  const asOf =
+    validDate(workout.asOf) &&
+    workout.asOf >= workout.date &&
+    workout.asOf <= localToday()
+      ? workout.asOf
+      : null;
   return {
     date: workout.date,
     start: workout.start,
     miles: workout.miles,
     minutes: workout.minutes,
     effort: round(workout.effort, 1),
-    asOf:
-      validDate(workout.asOf) && workout.asOf >= workout.date
-        ? workout.asOf
-        : null,
+    asOf,
+    exportedAt: athlyticExportTime(workout, asOf),
   };
 }
 function mergeAthlyticWorkouts(incoming) {
@@ -1166,11 +1199,7 @@ function mergeAthlyticWorkouts(incoming) {
       (existing) => existing.start === workout.start,
     );
     if (index === -1) state.athlyticWorkouts.push(workout);
-    else if (
-      !state.athlyticWorkouts[index].asOf ||
-      !workout.asOf ||
-      state.athlyticWorkouts[index].asOf <= workout.asOf
-    )
+    else if (!olderAthlyticExport(state.athlyticWorkouts[index], workout))
       state.athlyticWorkouts[index] = workout;
   }
   for (const workout of state.athlyticWorkouts) {
@@ -1214,7 +1243,7 @@ function parseImport(value) {
     .map(cleanAthlytic)
     .filter((record) =>
       Object.keys(record).some(
-        (key) => !["date", "asOf", "dayEnded"].includes(key),
+        (key) => !["date", "asOf", "exportedAt", "dayEnded"].includes(key),
       ),
     );
   const athlyticWorkouts = (data.athlyticWorkouts || []).map(
@@ -1402,10 +1431,11 @@ function mergeImport(data) {
     if (index === -1) state.athlyticDaily.push(record);
     else {
       const previous = state.athlyticDaily[index];
-      if (previous.asOf && record.asOf && previous.asOf > record.asOf) continue;
+      if (olderAthlyticExport(previous, record)) continue;
       state.athlyticDaily[index] = {
         ...previous,
         ...record,
+        exportedAt: record.exportedAt || null,
         dayEnded: previous.dayEnded === true || record.dayEnded === true,
       };
     }
