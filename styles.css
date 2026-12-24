@@ -1533,8 +1533,8 @@ dialog p {
 }
 .athlytic-metrics {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 7px;
+  grid-template-columns: 1fr 1fr;
+  gap: 11px;
 }
 .athlytic-metrics > div {
   min-width: 0;

@@ -222,7 +222,8 @@
               </div>
               <div class="athlytic-metrics">
                 <div>
-                  <span>Recovery</span><b id="athlytic-value-recovery">—</b>
+                  <span>Recovery</span><b id="athlytic-value-recovery">—</b
+                  ><small id="athlytic-recovery-date"></small>
                 </div>
                 <div>
                   <span>Sleep score</span><b id="athlytic-value-sleep">—</b
@@ -231,6 +232,10 @@
                 <div>
                   <span>Exertion</span><b id="athlytic-value-exertion">—</b
                   ><small id="athlytic-exertion-target"></small>
+                </div>
+                <div>
+                  <span>Training load</span><b id="athlytic-value-load">—</b
+                  ><small id="athlytic-load-rating"></small>
                 </div>
               </div>
               <p class="small-note" id="athlytic-weekly-note"></p>
@@ -329,6 +334,7 @@
                 <th>Avg pace</th>
                 <th>Avg speed</th>
                 <th>Avg HR</th>
+                <th id="athlytic-effort-column" hidden>Athlytic effort</th>
               </tr>
             </thead>
             <tbody id="run-rows"></tbody>
